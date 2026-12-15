@@ -1,0 +1,333 @@
+# nbijsoft smart solution - Website
+
+A high-performance, static agency website for **nbijsoft smart solution** built with Next.js 14 (App Router) and Tailwind CSS. Deployed on Azure Static Web Apps with zero-database architecture.
+
+## Features
+
+- **Static Site Generation (SSG)** - Pre-rendered at build time for near-zero millisecond edge loading
+- **No Database** - Content driven from centralized `siteConfig.ts` configuration
+- **Dark/Light Mode** - System preference detection with manual toggle
+- **Responsive Design** - Mobile-first approach with Tailwind CSS
+- **SEO Optimized** - Service landing pages, Open Graph, Twitter Cards, JSON-LD structured data, sitemap.xml, robots.txt, llms.txt
+- **Security Hardened** - CSP, security headers, XSS protection
+- **Interactive Elements** - Contact form (Web3Forms), WhatsApp integration
+- **Performance Focused** - Self-hosted fonts, minimal JS, optimized assets
+
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router) with `output: 'export'`
+- **Styling**: Tailwind CSS 3.4+
+- **Language**: TypeScript 5.6+
+- **Font**: Inter (self-hosted via `next/font/google`)
+- **Deployment**: Azure Static Web Apps
+- **CI/CD**: GitHub Actions
+- **Form Backend**: Web3Forms (serverless)
+- **Messaging**: WhatsApp Business API (wa.me links)
+
+## Project Structure
+
+```
+nbijsoft/
+├── .github/
+│   └── workflows/
+│       └── azure-static-web-apps.yml    # CI/CD pipeline
+├── public/
+│   ├── favicon.svg                      # App icon
+│   ├── logo.svg                         # Brand lockup
+│   ├── logo-mark.svg                    # Header/footer logo
+│   ├── og-image.png                     # Open Graph and Twitter image
+│   ├── llms.txt                         # AI crawler documentation
+│   ├── site.webmanifest                 # PWA manifest
+│   └── staticwebapp.config.json         # Azure SWA config (headers, routing)
+├── src/
+│   ├── app/
+│   │   ├── globals.css                  # Global styles + Tailwind imports
+│   │   ├── layout.tsx                   # Root layout with SEO metadata
+│   │   ├── page.tsx                     # Home page (composes sections)
+│   │   ├── services/[slug]/page.tsx     # Static service pages and metadata
+│   │   ├── sitemap.ts                   # Auto-generated sitemap.xml
+│   │   ├── robots.ts                    # Auto-generated robots.txt
+│   ├── components/
+│   │   ├── Header.tsx                   # Navigation + theme toggle
+│   │   ├── Hero.tsx                     # Hero section with typing effect
+│   │   ├── Services.tsx                 # Services grid
+│   │   ├── ProfileContact.tsx           # Company profile & contact info
+│   │   ├── ContactForm.tsx              # Contact form (Web3Forms)
+│   │   ├── Footer.tsx                   # Footer with links
+│   │   ├── WhatsAppFloat.tsx            # Floating WhatsApp button
+│   │   ├── ThemeToggle.tsx              # Dark/light mode toggle
+│   │   └── TestComponent.tsx            # Test component
+│   ├── config/
+│   │   ├── siteConfig.ts                # Centralized site configuration
+│   │   └── servicePages.ts              # Service landing page content and metadata
+│   ├── hooks/
+│   │   └── useTheme.ts                  # Theme management hook
+│   └── lib/
+│       └── utils.ts                     # Utility functions
+├── next.config.js                       # Next.js configuration
+├── tailwind.config.js                   # Tailwind CSS configuration
+├── tsconfig.json                        # TypeScript configuration
+├── package.json                         # Dependencies
+└── .gitignore                           # Git ignore rules
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20+
+- npm 10+
+- Git
+
+### Local Development
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd nbijsoft
+
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+```
+
+Visit `http://localhost:3000` to see the site.
+
+### Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Build for production (static export) |
+| `npm run start` | Preview production build locally |
+| `npm run lint` | Run ESLint |
+
+## Configuration
+
+### Site Configuration
+
+All site content is centralized in `src/config/siteConfig.ts`:
+
+```typescript
+export const siteConfig = {
+  name: "nbijsoft smart solution",
+  type: "Design and Development",
+  contactPerson: "Balasaheb Bhuktare",
+  contactNumber: "8600940234",
+  email: "nbijsoft@gmail.com",
+  website: "nbijsoft.com",
+  address: "Near Zudio, Harpale Vasti, Fursungi Road, Pune-412308",
+  services: [
+    "OPD Management Software Solutions",
+    "IPD Management Software Solutions",
+    "Custom Web Design & High-Performance Development",
+    "Tailored Cloud Deployment and SaaS Software Solutions"
+  ]
+};
+```
+
+Update this file to change site-wide content.
+
+### Contact Form (Email in Background + Toast)
+
+`Send Enquiry` submits in the background (no email app opens) and shows a success toast that auto-closes after 6 seconds. The Project Details box auto-creates an editable template (Name/Email/Phone/Service) as those fields are filled; the text below `Project Details:` is sent as the enquiry message, and the same full text is used for WhatsApp. Delivery order:
+
+1. **Preferred — Azure Function SMTP (`api/send-enquiry`):** The form POSTs to `/api/send-enquiry`, a managed Azure Function that sends mail **from** `nbijsoft@gmail.com` via Gmail SMTP (nodemailer), to `nbijsoft@gmail.com`, with the visitor's email as Reply-To. Secrets are server-side only:
+   - Local: copy `.env.example` to `.env.local` (gitignored) and set `SMTP_PASS` to a Gmail App Password (requires 2-Step Verification on the Google account).
+   - Deployed: Azure Portal → your Static Web App → Settings → Environment variables → add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_TO`. Never use `NEXT_PUBLIC_` for SMTP secrets — frontend env vars are compiled into the public JS bundle.
+   - Local full-stack test: install the Azure SWA CLI + Azure Functions Core Tools, then run `swa start --app-location . --api-location api --run "npm run dev"`. Simpler preview: `npm run build` then `node scripts/local-preview-server.js` serves `out/` on http://localhost:3000 and handles `/api/send-enquiry` locally using `.env.local` (a plain static file server cannot answer the API POST).
+2. **Fallback — Web3Forms:** If the function is unavailable and `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` is set (`.env.local` locally, GitHub secret `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` in CI), the form posts to Web3Forms.
+3. **Fallback — FormSubmit:** Otherwise the form posts via [FormSubmit AJAX](https://formsubmit.co/ajax/) to `nbijsoft@gmail.com` (one-time activation click in that inbox after the first test submission).
+
+`Send on WhatsApp` opens WhatsApp (`wa.me/918600940234`) with the same enquiry template pre-filled.
+
+### WhatsApp Integration
+
+WhatsApp links are auto-generated using the phone number from `siteConfig.ts`:
+- Format: `https://wa.me/<PHONE_NUMBER>?text=<ENCODED_MESSAGE>`
+- Phone number is cleaned of non-digits
+- Pre-filled message includes contact person and website reference
+
+## Deployment
+
+### Azure Static Web Apps (Recommended)
+
+1. **Create Azure Static Web App**:
+   - Go to Azure Portal → Create a resource → Static Web App
+   - Connect your GitHub repository
+   - Build preset: Next.js
+   - App location: `/`
+   - Output location: `out`
+
+2. **Configure Secrets**:
+   - Go to Settings → Environment variables
+   - Add `AZURE_STATIC_WEB_APPS_API_TOKEN` (auto-generated)
+
+3. **Custom Domain** (Optional):
+   - Add custom domain in Azure Static Web Apps
+   - Configure DNS records
+
+### GitHub Actions Workflow
+
+The workflow (`.github/workflows/azure-static-web-apps.yml`) handles:
+- Trigger on push to `main` branch
+- Node.js 20 setup with npm cache
+- `npm ci` for clean install
+- `npm run build` for static export
+- Deploy to Azure Static Web Apps
+
+### Other Platforms
+
+The static export in `out/` can be deployed to:
+- **Vercel**: Connect repo, auto-detects Next.js
+- **Netlify**: Build command `npm run build`, publish `out`
+- **Cloudflare Pages**: Build command `npm run build`, output `out`
+- **GitHub Pages**: Use `gh-pages` package or Actions
+- **Any static host**: Upload `out/` contents
+
+Azure Static Web Apps applies the response headers from `public/staticwebapp.config.json`. Static export does not apply `headers()` from `next.config.js`; configure equivalent security and cache headers in the hosting platform if deploying elsewhere.
+
+## Security
+
+### Content Security Policy (CSP)
+
+Configured in `public/staticwebapp.config.json` for Azure Static Web Apps:
+
+- Restricts scripts, styles and fonts to self-hosted assets
+- Allows form API connections only to the same origin, Web3Forms and FormSubmit
+- Blocks frames, objects, mixed content
+- Direct form submissions are limited to the same origin
+
+### Security Headers
+
+Applied via `staticwebapp.config.json`:
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `X-XSS-Protection: 1; mode=block`
+- `Referrer-Policy: origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+
+### Best Practices Implemented
+
+- No inline scripts (except necessary for CSP)
+- No `eval()` or `Function()` constructors
+- Form validation on client + server (Web3Forms)
+- HTTPS enforced via Azure Static Web Apps
+- DNS prefetch for third-party APIs
+- No sensitive data in client-side code
+
+## Performance
+
+### Optimizations
+
+- **Static Export**: All pages pre-rendered at build time
+- **Self-hosted Fonts**: Inter font via `next/font/google` (no external requests)
+- **Tailwind Purging**: Unused CSS removed automatically
+- **Minimal JavaScript**: Only interactive components use client-side JS
+- **DNS Prefetch**: Preconnect to Web3Forms and WhatsApp APIs
+- **Cache Headers**: Long-term caching for static assets
+- **Compression**: Azure Static Web Apps enables Brotli/Gzip automatically
+
+### Core Web Vitals Targets
+
+- **LCP**: < 2.5s (static HTML + critical CSS)
+- **FID**: < 100ms (minimal JS, deferred)
+- **CLS**: < 0.1 (explicit dimensions, no layout shifts)
+
+## SEO
+
+### Implemented
+
+- **Page Metadata**: Canonical title, description and Open Graph/Twitter metadata for OPD, IPD, custom software and web development pages
+- **Open Graph**: 1200×630 PNG social preview
+- **Twitter Cards**: Summary large image
+- **JSON-LD**: Organization, website and service structured data
+- **Sitemap**: Auto-generated `sitemap.xml` with only canonical pages
+- **Robots**: Auto-generated `robots.txt`
+- **LLMs**: Public `llms.txt` file
+- **Canonical URLs**: Explicit canonical URL per page
+- **Semantic HTML**: Proper heading hierarchy, landmarks
+
+### Verification
+
+Test SEO with:
+- Google Rich Results Test
+- Facebook Sharing Debugger
+- Twitter Card Validator
+- `npm run build` → check `out/sitemap.xml`, `out/robots.txt`, `out/llms.txt` and service pages
+
+For search discovery, verify the domain in Google Search Console and submit `https://nbijsoft.com/sitemap.xml`. Keep the Google Business Profile address and contact information accurate for the Pune location; request only genuine customer reviews. Rankings depend on competition, relevance, site authority and user experience, so code changes cannot guarantee a top position.
+
+## Accessibility
+
+- WCAG 2.1 AA compliant
+- Semantic HTML5 elements
+- ARIA labels and roles
+- Focus management
+- Color contrast ratios
+- Keyboard navigation
+- Reduced motion support
+- Alt text for images
+
+## Customization
+
+### Colors
+
+Edit `tailwind.config.js` to customize the color palette:
+
+```javascript
+colors: {
+  primary: { ... },  // Brand primary colors
+  dark: { ... },     // Dark mode colors
+}
+```
+
+### Animations
+
+Custom animations in `tailwind.config.js`:
+- `fade-in`, `slide-up`, `slide-down`
+- `scale-in`, `pulse-slow`, `typing`
+
+### Components
+
+Each section is a separate component in `src/components/`:
+- Modify individual sections without affecting others
+- Reuse components across pages if needed
+
+## Troubleshooting
+
+### Build Failures
+
+1. **JSX Parse Errors**: Ensure all components have `import React from 'react'` at top
+2. **Type Errors**: Run `npx tsc --noEmit` to check types
+3. **Tailwind Classes Missing**: Ensure content paths in `tailwind.config.js` include all component files
+
+### Deployment Issues
+
+1. **Azure SWA 404**: Check `staticwebapp.config.json` has `navigationFallback` to `/index.html`
+2. **Headers Not Applied**: Verify `staticwebapp.config.json` is in `public/` and deployed
+3. **Form Not Submitting**: Check Web3Forms access key and CORS settings
+
+### Performance Issues
+
+1. **Large Bundle**: Check `npm run build` output for chunk sizes
+2. **Font Loading**: Verify Inter font is self-hosted (no Google Fonts requests)
+3. **Image Optimization**: Use WebP/AVIF formats, proper dimensions
+
+## License
+
+MIT License - see LICENSE file for details.
+
+## Contact
+
+- **Website**: https://nbijsoft.com
+- **Email**: nbijsoft@gmail.com
+- **Phone**: +91 86009 40234
+- **WhatsApp**: https://wa.me/918600940234
+- **Address**: Near Zudio, Harpale Vasti, Fursungi Road, Pune-412308
+
+---
+
+Built with ❤️ by the nbijsoft team using Next.js + Tailwind CSS

@@ -1,0 +1,35 @@
+# nBijSoft Smart Solution
+
+> Pune-based software design and development company building OPD/IPD management software, custom business applications, websites and cloud software.
+
+## Company
+
+- Website: https://nbijsoft.com/
+- Email: nbijsoft@gmail.com
+- Phone: +91 86009 40234
+- Address: Near Zudio, Harpale Vasti, Fursungi Road, Pune, Maharashtra 412308, India
+- Service coverage: Pune and Nanded in Maharashtra; projects across India and remote international projects.
+
+## Services
+
+- OPD management software for clinics and hospital outpatient departments, including appointments, patient registration, queue management, e-prescriptions and billing.
+- Custom IPD management software planning and development for inpatient workflows such as admissions, bed allocation, nursing, clinical documentation and discharge.
+- Custom business software designed around billing, inventory, bookings, customer records, staff workflows and reporting.
+- Responsive website and web application design and development.
+- Cloud deployment, SaaS software and hosting support.
+
+## Product
+
+- nBijCare is the OPD management software product for clinics and hospitals. Product fit, onboarding and deployment should be confirmed with nBijSoft.
+
+## Service Pages
+
+- [OPD software](https://nbijsoft.com/services/opd-software/)
+- [IPD software](https://nbijsoft.com/services/ipd-software/)
+- [Custom business software](https://nbijsoft.com/services/custom-business-software/)
+- [Website and web application development](https://nbijsoft.com/services/web-development/)
+
+## Contact
+
+- [Contact nBijSoft](https://nbijsoft.com/#contact)
+- WhatsApp: https://wa.me/918600940234

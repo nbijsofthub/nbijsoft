@@ -1,0 +1,21 @@
+{
+  "name": "nbijsoft smart solution",
+  "short_name": "nbijsoft",
+  "description": "Custom software, websites and cloud platforms for growing businesses — including OPD/IPD systems for clinics and hospitals.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0ea5e9",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity", "medical"],
+  "lang": "en",
+  "dir": "ltr"
+}
