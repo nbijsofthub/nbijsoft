@@ -63,10 +63,17 @@ export function ContactForm() {
 
   const extractProjectDescription = (text: string): string => {
     const lines = text.split('\n');
-    const markerIndex = lines.findIndex((line) => line.trim().toLowerCase().startsWith('project details:'));
-    if (markerIndex === -1) return text.trim();
+    const markerIndex = lines.findIndex((line) => /^\s*project\s+details\s*:/i.test(line));
 
-    const rest = lines.slice(markerIndex + 1);
+    if (markerIndex === -1) {
+      return lines
+        .filter((line) => !/^\s*(name|email|phone|service interested)\s*:/i.test(line))
+        .join('\n')
+        .trim();
+    }
+
+    const afterColon = lines[markerIndex].replace(/^\s*project\s+details\s*:/i, '');
+    const rest = [afterColon, ...lines.slice(markerIndex + 1)];
     const endIndex = rest.findIndex((line) => line.trim().toLowerCase().startsWith('please contact me'));
     return (endIndex === -1 ? rest : rest.slice(0, endIndex)).join('\n').trim();
   };
@@ -111,7 +118,7 @@ export function ContactForm() {
     if (!formData.message.trim()) {
       newErrors.message = 'Message is required';
     } else if (extractProjectDescription(formData.message).length < 20) {
-      newErrors.message = 'Please add your project details (at least 20 characters)';
+      newErrors.message = `Please add your project details (at least 20 characters — currently ${extractProjectDescription(formData.message).length})`;
     }
     
     setErrors(newErrors);

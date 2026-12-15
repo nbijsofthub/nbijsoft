@@ -98,10 +98,12 @@ module.exports = async function (context, req) {
     return;
   }
 
+  const smtpSecure = firstEnv('SMTP_SECURE') ? firstEnv('SMTP_SECURE').toLowerCase() === 'true' : smtpPort === 465;
+
   const transporter = nodemailer.createTransport({
     host: smtpHost,
     port: smtpPort,
-    secure: smtpPort === 465,
+    secure: smtpSecure,
     auth: { user: smtpUser, pass: smtpPass },
   });
 
@@ -122,13 +124,51 @@ module.exports = async function (context, req) {
   ].join('\n');
 
   try {
-    await transporter.sendMail({
+    const enquiryInfo = await transporter.sendMail({
       from: `"nBijSoft Website" <${smtpUser}>`,
       to: smtpTo,
       replyTo: email,
       subject: `New Enquiry from nbijsoft.com: ${service}`,
       text,
     });
+
+    context.log.info(
+      `Enquiry email accepted by SMTP for ${enquiryInfo.accepted.join(', ')} (messageId=${enquiryInfo.messageId})`
+    );
+
+    try {
+      const confirmationText = [
+        `Hello ${name},`,
+        '',
+        'Thank you for contacting nBijSoft Smart Solution.',
+        'We have received your enquiry and will get back to you within 24 hours.',
+        '',
+        `Service Interested: ${service}`,
+        `Phone: ${phone}`,
+        '',
+        'Your Project Details:',
+        message,
+        '',
+        '— nBijSoft Smart Solution',
+        'https://nbijsoft.com',
+      ].join('\n');
+
+      const confirmationInfo = await transporter.sendMail({
+        from: `"nBijSoft Smart Solution" <${smtpUser}>`,
+        to: email,
+        subject: 'We have received your enquiry — nBijSoft Smart Solution',
+        text: confirmationText,
+      });
+
+      context.log.info(
+        `Confirmation email accepted by SMTP for ${confirmationInfo.accepted.join(', ')} (messageId=${confirmationInfo.messageId})`
+      );
+    } catch (confirmationError) {
+      context.log.error(
+        'Confirmation email to visitor failed (enquiry email itself was delivered):',
+        confirmationError && confirmationError.message ? confirmationError.message : confirmationError
+      );
+    }
 
     respond(context, 200, { success: true });
   } catch (error) {
