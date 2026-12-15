@@ -165,9 +165,10 @@ WhatsApp links are auto-generated using the phone number from `siteConfig.ts`:
    - Go to Settings → Environment variables
    - Add `AZURE_STATIC_WEB_APPS_API_TOKEN` (auto-generated)
 
-3. **Custom Domain** (Optional):
-   - Add custom domain in Azure Static Web Apps
-   - Configure DNS records
+3. **Custom Domain and HTTPS** (required before production search indexing):
+   - Add `nbijsoft.com` and, if desired, `www.nbijsoft.com` as custom domains in Azure Static Web Apps.
+   - Configure only the DNS records Azure shows for that Static Web App; do not use an assumed hosting IP.
+   - Wait for Azure to issue the managed certificate and verify the chosen canonical host loads over HTTPS without a certificate warning.
 
 ### GitHub Actions Workflow
 
@@ -244,6 +245,7 @@ Applied via `staticwebapp.config.json`:
 - **Open Graph**: 1200×630 PNG social preview
 - **Twitter Cards**: Summary large image
 - **JSON-LD**: Organization, website and service structured data
+- **Breadcrumbs**: Visible and structured breadcrumbs on service pages
 - **Sitemap**: Auto-generated `sitemap.xml` with only canonical pages
 - **Robots**: Auto-generated `robots.txt`
 - **LLMs**: Public `llms.txt` file
@@ -258,7 +260,7 @@ Test SEO with:
 - Twitter Card Validator
 - `npm run build` → check `out/sitemap.xml`, `out/robots.txt`, `out/llms.txt` and service pages
 
-For search discovery, verify the domain in Google Search Console and submit `https://nbijsoft.com/sitemap.xml`. Keep the Google Business Profile address and contact information accurate for the Pune location; request only genuine customer reviews. Rankings depend on competition, relevance, site authority and user experience, so code changes cannot guarantee a top position.
+Before launch, verify that the canonical domain resolves to this deployment and its HTTPS certificate is valid. Then verify the domain property in Google Search Console, submit `https://nbijsoft.com/sitemap.xml`, inspect the homepage and service URLs, and monitor indexing and search performance. Keep the Google Business Profile address and contact information accurate for the Pune location; request only genuine customer reviews. Publish original, useful case studies and product documentation as they become available. Rankings depend on competition, relevance, site authority and user experience, so code changes cannot guarantee a top position or placement for every related keyword.
 
 ## Accessibility
 

@@ -54,14 +54,27 @@ export default function ServiceLandingPage({ params }: ServicePageProps) {
   const url = `${baseUrl}/services/${service.slug}/`;
   const serviceJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Service',
-    '@id': `${url}#service`,
-    name: service.title,
-    serviceType: service.serviceType,
-    description: service.description,
-    url,
-    provider: { '@id': organizationId },
-    areaServed: siteConfig.serviceAreas,
+    '@graph': [
+      {
+        '@type': 'Service',
+        '@id': `${url}#service`,
+        name: service.title,
+        serviceType: service.serviceType,
+        description: service.description,
+        url,
+        provider: { '@id': organizationId },
+        areaServed: siteConfig.serviceAreas,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Services', item: `${baseUrl}/#services` },
+          { '@type': 'ListItem', position: 3, name: service.serviceType, item: url },
+        ],
+      },
+    ],
   };
 
   return (

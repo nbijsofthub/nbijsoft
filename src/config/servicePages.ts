@@ -12,7 +12,7 @@ export interface ServicePageContent {
 export const servicePages: ServicePageContent[] = [
   {
     slug: 'opd-software',
-    title: 'OPD Software for Clinics in Pune | nBijSoft',
+    title: 'OPD Software for Clinics in Pune & Nanded | nBijSoft',
     description: 'Manage clinic appointments, patient registration, queues, e-prescriptions and billing with nBijCare OPD software. Based in Pune; serving Nanded and Maharashtra.',
     serviceType: 'Outpatient department management software',
     heading: 'OPD management software for clinics and hospitals',
@@ -41,7 +41,7 @@ export const servicePages: ServicePageContent[] = [
   },
   {
     slug: 'ipd-software',
-    title: 'IPD Hospital Software in Maharashtra | nBijSoft',
+    title: 'IPD Hospital Software in Pune & Nanded | nBijSoft',
     description: 'Plan inpatient workflows for beds, nursing, clinical records and discharge with custom IPD software. Pune-based nBijSoft serves Pune, Nanded and hospitals across India.',
     serviceType: 'Inpatient department management software',
     heading: 'Custom IPD management software for hospitals',
@@ -70,7 +70,7 @@ export const servicePages: ServicePageContent[] = [
   },
   {
     slug: 'custom-business-software',
-    title: 'Custom Business Software Development | nBijSoft',
+    title: 'Custom Business Software Development in Pune | nBijSoft',
     description: 'Get software built around your billing, inventory, customer, staff and reporting workflows. Pune-based nBijSoft serves businesses across India and remotely worldwide.',
     serviceType: 'Custom business software development',
     heading: 'Custom software built around your business',
