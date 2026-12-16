@@ -157,7 +157,7 @@ WhatsApp links are auto-generated using the phone number from `siteConfig.ts`:
 1. **Create Azure Static Web App**:
    - Go to Azure Portal → Create a resource → Static Web App
    - Choose the Free plan, connect GitHub, and select `nbijsofthub/nbijsoft` on branch `main`.
-   - The existing workflow builds the static export and uploads `out/` plus the `api/` Functions. If the portal creates a second workflow, keep only one active deployment workflow.
+   - The existing workflow builds the static export and uploads `out/` plus the `api/` Functions. Since it prebuilds the site, the deploy action uses `app_location: out`, `output_location: ''`, and `skip_app_build: true`. If the portal creates a second workflow, keep only one active deployment workflow.
 
 2. **Configure the deployment token**:
    - In the Static Web App resource, open **Manage deployment token** and copy the token.
