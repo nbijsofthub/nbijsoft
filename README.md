@@ -156,16 +156,20 @@ WhatsApp links are auto-generated using the phone number from `siteConfig.ts`:
 
 1. **Create Azure Static Web App**:
    - Go to Azure Portal → Create a resource → Static Web App
-   - Connect your GitHub repository
-   - Build preset: Next.js
-   - App location: `/`
-   - Output location: `out`
+   - Choose the Free plan, connect GitHub, and select `nbijsofthub/nbijsoft` on branch `main`.
+   - The existing workflow builds the static export and uploads `out/` plus the `api/` Functions. If the portal creates a second workflow, keep only one active deployment workflow.
 
-2. **Configure Secrets**:
-   - Go to Settings → Environment variables
-   - Add `AZURE_STATIC_WEB_APPS_API_TOKEN` (auto-generated)
+2. **Configure the deployment token**:
+   - In the Static Web App resource, open **Manage deployment token** and copy the token.
+   - In GitHub, open the repository → **Settings → Secrets and variables → Actions → New repository secret**.
+   - Set the secret name to `AZURE_STATIC_WEB_APPS_API_TOKEN` (the existing workflow expects this exact name) and paste the token as its value. Never put this deployment token in source code, Azure app environment variables, or chat.
+   - Re-run the failed GitHub Actions workflow after adding the secret; the deploy job must finish successfully.
 
-3. **Custom Domain and HTTPS** (required before production search indexing):
+3. **Configure enquiry email separately**:
+   - In the Static Web App's **Settings → Environment variables**, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_TO`.
+   - These are runtime settings for the API, not GitHub deployment credentials.
+
+4. **Custom Domain and HTTPS** (required before production search indexing):
    - Add `nbijsoft.com` and, if desired, `www.nbijsoft.com` as custom domains in Azure Static Web Apps.
    - Configure only the DNS records Azure shows for that Static Web App; do not use an assumed hosting IP.
    - Wait for Azure to issue the managed certificate and verify the chosen canonical host loads over HTTPS without a certificate warning.
