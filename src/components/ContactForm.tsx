@@ -90,6 +90,9 @@ export function ContactForm() {
     ].join('\n');
   };
 
+  const buildServiceDescription = (service: string): string =>
+    `I am interested in ${service}. Please contact me to discuss this service.`;
+
   const validateForm = (requireEmail: boolean = true): boolean => {
     const newErrors: FormErrors = {};
     
@@ -164,7 +167,6 @@ export function ContactForm() {
     const visitorName = formData.name.trim().split(' ')[0];
     setStatus('submitting');
 
-    let sentViaApi = false;
     try {
       const apiResponse = await fetch('/api/send-enquiry', {
         method: 'POST',
@@ -172,65 +174,13 @@ export function ContactForm() {
         body: JSON.stringify({ ...formData, message: extractProjectDescription(formData.message) }),
       });
 
-      if (apiResponse.status === 400) {
-        setStatus('idle');
-        showToast('error', 'Could not send your enquiry', 'Please check the form details and try again.', 8000);
-        return;
-      }
-
-      if (apiResponse.ok) {
-        const apiResult = await apiResponse.json();
-        sentViaApi = apiResult.success === true || apiResult.success === 'true';
-      }
-    } catch {
-      sentViaApi = false;
-    }
-
-    try {
-      if (sentViaApi) {
-        sentViaApi = true;
-      } else if (siteConfig.web3formsAccessKey) {
-        const formDataToSubmit = new FormData();
-        formDataToSubmit.append('access_key', siteConfig.web3formsAccessKey);
-        formDataToSubmit.append('subject', `New Enquiry from ${siteConfig.website}: ${formData.service}`);
-        formDataToSubmit.append('from_name', formData.name);
-        formDataToSubmit.append('email', formData.email);
-        formDataToSubmit.append('phone', formData.phone);
-        formDataToSubmit.append('service', formData.service);
-        formDataToSubmit.append('message', extractProjectDescription(formData.message));
-
-        const response = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          body: formDataToSubmit,
-        });
-
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || 'Failed to submit form');
-        }
-      } else {
-        const response = await fetch(`https://formsubmit.co/ajax/${siteConfig.email}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-            service: formData.service,
-            message: extractProjectDescription(formData.message),
-            _replyto: formData.email,
-            _subject: `New Enquiry from ${siteConfig.website}: ${formData.service}`,
-            _template: 'table',
-          }),
-        });
-
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !(result.success === true || result.success === 'true')) {
-          throw new Error(result.message || 'Failed to submit form');
-        }
+      const apiResult = await apiResponse.json().catch(() => null);
+      if (!apiResponse.ok || apiResult?.success !== true) {
+        throw new Error(
+          typeof apiResult?.message === 'string'
+            ? apiResult.message
+            : 'Email delivery failed. Please try again.'
+        );
       }
 
       setFormData({ name: '', email: '', phone: '', service: '', message: '' });
@@ -247,7 +197,7 @@ export function ContactForm() {
       showToast(
         'error',
         'Could not send your enquiry',
-        `Please try again, or WhatsApp us at ${formatPhoneNumber(siteConfig.contactNumber)}.`,
+        `${error instanceof Error ? error.message : 'Please try again.'} You can also WhatsApp us at ${formatPhoneNumber(siteConfig.contactNumber)}.`,
         8000
       );
       console.error('Form submission error:', error);
@@ -266,6 +216,17 @@ export function ContactForm() {
         message = header;
       } else if (syncedHeaderRef.current && message.startsWith(syncedHeaderRef.current)) {
         message = header + message.slice(syncedHeaderRef.current.length);
+      }
+
+      if (name === 'service') {
+        const description = extractProjectDescription(message);
+        const previousGeneratedDescription = formData.service
+          ? buildServiceDescription(formData.service)
+          : '';
+
+        if (!description || description === previousGeneratedDescription) {
+          message = header + (updatedFields.service ? buildServiceDescription(updatedFields.service) : '');
+        }
       }
 
       syncedHeaderRef.current = header;
@@ -447,7 +408,7 @@ export function ContactForm() {
                   )}
                   {!errors.message && (
                     <p className="mt-1.5 text-xs text-dark-500 dark:text-dark-400">
-                      Tip: fill your name, email and phone, and select a service — an editable template will appear here. Just add your project details below it.
+                      Selecting a service fills in an editable enquiry here. Add more project details if you wish.
                     </p>
                   )}
                 </div>

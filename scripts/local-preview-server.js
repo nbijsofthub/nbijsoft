@@ -4,8 +4,16 @@ const path = require('path');
 
 const rootDir = path.join(__dirname, '..');
 const outDir = path.join(rootDir, 'out');
-const port = parseInt(process.env.LOCAL_PREVIEW_PORT || '3000', 10);
+const portArgumentIndex = process.argv.indexOf('--port');
+const portValue = portArgumentIndex >= 0
+  ? process.argv[portArgumentIndex + 1]
+  : process.env.LOCAL_PREVIEW_PORT || '3000';
+const port = Number.parseInt(portValue, 10);
 const sendEnquiry = require(path.join(rootDir, 'api', 'send-enquiry', 'index.js'));
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('Preview port must be an integer between 1 and 65535.');
+}
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',

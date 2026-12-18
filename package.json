@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "preview:local": "node scripts/local-preview-server.js",
     "start": "next start",
     "lint": "next lint"
   },

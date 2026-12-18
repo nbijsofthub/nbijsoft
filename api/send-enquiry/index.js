@@ -33,13 +33,6 @@ function loadLocalEnv() {
   }
 }
 
-function firstEnv(...names) {
-  for (const name of names) {
-    if (process.env[name]) return process.env[name];
-  }
-  return '';
-}
-
 function respond(context, status, body) {
   context.res = {
     status,
@@ -84,27 +77,38 @@ module.exports = async function (context, req) {
     return;
   }
 
-  const smtpUser = (
-    firstEnv('SMTP_USER', 'GMAIL_USER', 'EMAIL_USER', 'MAIL_USER') || 'nbijsoft@gmail.com'
-  ).trim();
-  const smtpPass = firstEnv('SMTP_PASS', 'SMTP_PASSWORD', 'GMAIL_APP_PASSWORD', 'EMAIL_PASS', 'MAIL_PASS').replace(/\s+/g, '');
-  const smtpHost = (firstEnv('SMTP_HOST') || 'smtp.gmail.com').trim();
-  const smtpPort = parseInt(firstEnv('SMTP_PORT') || '587', 10);
-  const smtpTo = (firstEnv('SMTP_TO', 'MAIL_TO') || smtpUser).trim();
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+  const smtpHost = (process.env.SMTP_HOST || '').trim();
+  const smtpPort = Number(process.env.SMTP_PORT || '587');
+  const smtpSecureSetting = (process.env.SMTP_SECURE || '').trim().toLowerCase();
+  const smtpTo = (process.env.SMTP_TO || smtpUser).trim();
 
-  if (!smtpUser || !smtpPass) {
-    context.log.error('SMTP credentials are not configured (SMTP_USER / SMTP_PASS missing).');
-    respond(context, 500, { success: false, message: 'Email service is not configured.' });
+  if (
+    !smtpHost ||
+    !smtpUser ||
+    !smtpPass ||
+    !smtpTo ||
+    !Number.isInteger(smtpPort) ||
+    smtpPort < 1 ||
+    smtpPort > 65535 ||
+    (smtpSecureSetting && smtpSecureSetting !== 'true' && smtpSecureSetting !== 'false')
+  ) {
+    context.log.error('SMTP settings are missing or invalid.');
+    respond(context, 503, { success: false, message: 'Email delivery is not configured yet.' });
     return;
   }
 
-  const smtpSecure = firstEnv('SMTP_SECURE') ? firstEnv('SMTP_SECURE').toLowerCase() === 'true' : smtpPort === 465;
+  const smtpSecure = smtpSecureSetting ? smtpSecureSetting === 'true' : smtpPort === 465;
 
   const transporter = nodemailer.createTransport({
     host: smtpHost,
     port: smtpPort,
     secure: smtpSecure,
     auth: { user: smtpUser, pass: smtpPass },
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
   });
 
   const text = [
@@ -124,55 +128,60 @@ module.exports = async function (context, req) {
   ].join('\n');
 
   try {
-    const enquiryInfo = await transporter.sendMail({
-      from: `"nBijSoft Website" <${smtpUser}>`,
-      to: smtpTo,
-      replyTo: email,
-      subject: `New Enquiry from nbijsoft.com: ${service}`,
-      text,
-    });
+    const confirmationText = [
+      `Hello ${name},`,
+      '',
+      'Thank you for contacting nBijSoft Smart Solution.',
+      'We have received your enquiry and will get back to you within 24 hours.',
+      '',
+      `Service Interested: ${service}`,
+      `Phone: ${phone}`,
+      '',
+      'Your Project Details:',
+      message,
+      '',
+      '— nBijSoft Smart Solution',
+      'https://nbijsoft.com',
+    ].join('\n');
 
-    context.log.info(
-      `Enquiry email accepted by SMTP for ${enquiryInfo.accepted.join(', ')} (messageId=${enquiryInfo.messageId})`
-    );
-
-    try {
-      const confirmationText = [
-        `Hello ${name},`,
-        '',
-        'Thank you for contacting nBijSoft Smart Solution.',
-        'We have received your enquiry and will get back to you within 24 hours.',
-        '',
-        `Service Interested: ${service}`,
-        `Phone: ${phone}`,
-        '',
-        'Your Project Details:',
-        message,
-        '',
-        '— nBijSoft Smart Solution',
-        'https://nbijsoft.com',
-      ].join('\n');
-
-      const confirmationInfo = await transporter.sendMail({
+    const deliveries = await Promise.allSettled([
+      transporter.sendMail({
+        from: `"nBijSoft Website" <${smtpUser}>`,
+        to: smtpTo,
+        replyTo: email,
+        subject: `New Enquiry from nbijsoft.com: ${service}`,
+        text,
+      }),
+      transporter.sendMail({
         from: `"nBijSoft Smart Solution" <${smtpUser}>`,
         to: email,
         subject: 'We have received your enquiry — nBijSoft Smart Solution',
         text: confirmationText,
-      });
+      }),
+    ]);
 
-      context.log.info(
-        `Confirmation email accepted by SMTP for ${confirmationInfo.accepted.join(', ')} (messageId=${confirmationInfo.messageId})`
-      );
-    } catch (confirmationError) {
-      context.log.error(
-        'Confirmation email to visitor failed (enquiry email itself was delivered):',
-        confirmationError && confirmationError.message ? confirmationError.message : confirmationError
-      );
+    const deliveryErrors = deliveries.flatMap((delivery) => {
+      if (delivery.status === 'rejected') return [delivery.reason];
+
+      const { accepted = [], rejected = [] } = delivery.value;
+      if (accepted.length === 0 || rejected.length > 0) {
+        return [new Error(`SMTP accepted ${accepted.length} recipient(s) and rejected ${rejected.length}.`)];
+      }
+
+      return [];
+    });
+
+    if (deliveryErrors.length > 0) {
+      throw new AggregateError(deliveryErrors, 'SMTP did not accept all enquiry emails.');
     }
 
+    context.log.info('Enquiry notification and visitor confirmation were accepted by SMTP.');
     respond(context, 200, { success: true });
   } catch (error) {
-    context.log.error('Failed to send enquiry email:', error && error.message ? error.message : error);
+    const errorMessage = error instanceof AggregateError
+      ? error.errors.map((reason) => reason instanceof Error ? reason.message : String(reason)).join('; ')
+      : error && error.message ? error.message : String(error);
+    context.log.error('Failed to send enquiry email:', errorMessage);
     respond(context, 502, { success: false, message: 'Failed to send email. Please try again or contact us on WhatsApp.' });
   }
 };

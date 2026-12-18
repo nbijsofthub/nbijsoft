@@ -8,7 +8,6 @@ export const siteConfig = {
   whatsappNumber: "918600940234",
   email: "nbijsoft@gmail.com",
   website: "nbijsoft.com",
-  web3formsAccessKey: process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY || "",
   address: "Near Zudio, Harpale Vasti, Fursungi Road, Pune-412308",
   serviceAreas: ["Pune, Maharashtra", "Nanded, Maharashtra", "Across India", "Remote international projects"],
   services: [

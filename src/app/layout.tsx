@@ -141,8 +141,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} antialiased`} suppressHydrationWarning>
       <head>
-        <link rel="dns-prefetch" href="https://api.web3forms.com" />
-        <link rel="dns-prefetch" href="https://formsubmit.co" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}

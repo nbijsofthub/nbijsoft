@@ -10,7 +10,7 @@ A high-performance, static agency website for **nbijsoft smart solution** built 
 - **Responsive Design** - Mobile-first approach with Tailwind CSS
 - **SEO Optimized** - Service landing pages, Open Graph, Twitter Cards, JSON-LD structured data, sitemap.xml, robots.txt, llms.txt
 - **Security Hardened** - CSP, security headers, XSS protection
-- **Interactive Elements** - Contact form (Web3Forms), WhatsApp integration
+- **Interactive Elements** - Contact form (Azure Function + SMTP), WhatsApp integration
 - **Performance Focused** - Self-hosted fonts, minimal JS, optimized assets
 
 ## Tech Stack
@@ -21,7 +21,7 @@ A high-performance, static agency website for **nbijsoft smart solution** built 
 - **Font**: Inter (self-hosted via `next/font/google`)
 - **Deployment**: Azure Static Web Apps
 - **CI/CD**: GitHub Actions
-- **Form Backend**: Web3Forms (serverless)
+- **Form Backend**: Azure Static Web Apps managed Function with Nodemailer SMTP
 - **Messaging**: WhatsApp Business API (wa.me links)
 
 ## Project Structure
@@ -52,7 +52,7 @@ nbijsoft/
 │   │   ├── Hero.tsx                     # Hero section with typing effect
 │   │   ├── Services.tsx                 # Services grid
 │   │   ├── ProfileContact.tsx           # Company profile & contact info
-│   │   ├── ContactForm.tsx              # Contact form (Web3Forms)
+│   │   ├── ContactForm.tsx              # Contact form (Azure Function SMTP)
 │   │   ├── Footer.tsx                   # Footer with links
 │   │   ├── WhatsAppFloat.tsx            # Floating WhatsApp button
 │   │   ├── ThemeToggle.tsx              # Dark/light mode toggle
@@ -130,16 +130,23 @@ export const siteConfig = {
 
 Update this file to change site-wide content.
 
-### Contact Form (Email in Background + Toast)
+### Contact Form (SMTP Email in Background + Toast)
 
-`Send Enquiry` submits in the background (no email app opens) and shows a success toast that auto-closes after 6 seconds. The Project Details box auto-creates an editable template (Name/Email/Phone/Service) as those fields are filled; the text below `Project Details:` is sent as the enquiry message, and the same full text is used for WhatsApp. Delivery order:
+`Send Enquiry` posts to `/api/send-enquiry`, an Azure Static Web Apps managed Function. The function uses Nodemailer and server-side SMTP settings to send the enquiry to `SMTP_TO` and a confirmation to the visitor, with the visitor's email set as Reply-To on the enquiry. The form does not send data to Web3Forms or FormSubmit. The Project Details box creates an editable template as the contact fields are filled; the text below `Project Details:` is sent as the enquiry message and used for WhatsApp.
 
-1. **Preferred — Azure Function SMTP (`api/send-enquiry`):** The form POSTs to `/api/send-enquiry`, a managed Azure Function that sends mail **from** `nbijsoft@gmail.com` via Gmail SMTP (nodemailer), to `nbijsoft@gmail.com`, with the visitor's email as Reply-To. Secrets are server-side only:
-   - Local: copy `.env.example` to `.env.local` (gitignored) and set `SMTP_PASS` to a Gmail App Password (requires 2-Step Verification on the Google account).
-   - Deployed: Azure Portal → your Static Web App → Settings → Environment variables → add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_TO`. Never use `NEXT_PUBLIC_` for SMTP secrets — frontend env vars are compiled into the public JS bundle.
-   - Local full-stack test: install the Azure SWA CLI + Azure Functions Core Tools, then run `swa start --app-location . --api-location api --run "npm run dev"`. Simpler preview: `npm run build` then `node scripts/local-preview-server.js` serves `out/` on http://localhost:3000 and handles `/api/send-enquiry` locally using `.env.local` (a plain static file server cannot answer the API POST).
-2. **Fallback — Web3Forms:** If the function is unavailable and `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` is set (`.env.local` locally, GitHub secret `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` in CI), the form posts to Web3Forms.
-3. **Fallback — FormSubmit:** Otherwise the form posts via [FormSubmit AJAX](https://formsubmit.co/ajax/) to `nbijsoft@gmail.com` (one-time activation click in that inbox after the first test submission).
+- Local: copy `.env.example` to `.env.local` (gitignored) and set `SMTP_PASS` to a Gmail App Password. Gmail requires 2-Step Verification.
+- Deployed: in Azure Portal → Static Web App → Settings → Environment variables, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_TO`. Never expose SMTP credentials through `NEXT_PUBLIC_` variables.
+- Local test on Windows:
+  1. Ensure `.env.local` has the SMTP settings above. `SMTP_TO` is optional and defaults to `SMTP_USER`.
+  2. Stop `npm run dev` before building; Next.js dev and production builds share the `.next` directory.
+  3. Run `npm run build`.
+  4. Start the built-site preview and its local SMTP API with `npm run preview:local -- --port 3004`.
+  5. Open `http://localhost:3004/#contact` and submit a real test enquiry. The preview server stays open in the terminal; use Ctrl+C to stop it. A plain `npm run dev` server or static file server does not host the Azure Function API.
+- Azure test after deployment:
+  1. Confirm the GitHub Actions deployment to `main` completed successfully.
+  2. In the Azure Static Web App's **Settings → Environment variables**, verify `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_TO` are set for the production environment. `SMTP_PASS` must be a Gmail App Password.
+  3. Open `https://www.nbijsoft.com/#contact` and submit a real test enquiry using an email address you can check. Verify the enquiry arrives at `SMTP_TO` and the confirmation reaches the visitor's inbox or spam folder.
+  4. If it fails, check the Static Web App API/function logs for SMTP configuration or authentication errors. Do not send SMTP credentials in chat or put them in GitHub build variables.
 
 `Send on WhatsApp` opens WhatsApp (`wa.me/918600940234`) with the same enquiry template pre-filled.
 
@@ -166,7 +173,7 @@ WhatsApp links are auto-generated using the phone number from `siteConfig.ts`:
    - Re-run the failed GitHub Actions workflow after adding the secret; the deploy job must finish successfully.
 
 3. **Configure enquiry email separately**:
-   - In the Static Web App's **Settings → Environment variables**, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_TO`.
+   - In the Static Web App's **Settings → Environment variables**, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_TO`.
    - These are runtime settings for the API, not GitHub deployment credentials.
 
 4. **Custom Domain and HTTPS** (required before production search indexing):
@@ -201,7 +208,7 @@ Azure Static Web Apps applies the response headers from `public/staticwebapp.con
 Configured in `public/staticwebapp.config.json` for Azure Static Web Apps:
 
 - Restricts scripts, styles and fonts to self-hosted assets
-- Allows form API connections only to the same origin, Web3Forms and FormSubmit
+- Allows form API connections only to the same origin
 - Blocks frames, objects, mixed content
 - Direct form submissions are limited to the same origin
 
@@ -218,7 +225,7 @@ Applied via `staticwebapp.config.json`:
 
 - No inline scripts (except necessary for CSP)
 - No `eval()` or `Function()` constructors
-- Form validation on client + server (Web3Forms)
+- Form validation on client and the Azure Function
 - HTTPS enforced via Azure Static Web Apps
 - DNS prefetch for third-party APIs
 - No sensitive data in client-side code
@@ -231,7 +238,7 @@ Applied via `staticwebapp.config.json`:
 - **Self-hosted Fonts**: Inter font via `next/font/google` (no external requests)
 - **Tailwind Purging**: Unused CSS removed automatically
 - **Minimal JavaScript**: Only interactive components use client-side JS
-- **DNS Prefetch**: Preconnect to Web3Forms and WhatsApp APIs
+- **Server-side Email**: SMTP credentials are kept in Azure Static Web Apps environment variables
 - **Cache Headers**: Long-term caching for static assets
 - **Compression**: Azure Static Web Apps enables Brotli/Gzip automatically
 
@@ -314,7 +321,7 @@ Each section is a separate component in `src/components/`:
 
 1. **Azure SWA 404**: Check `staticwebapp.config.json` has `navigationFallback` to `/index.html`
 2. **Headers Not Applied**: Verify `staticwebapp.config.json` is in `public/` and deployed
-3. **Form Not Submitting**: Check Web3Forms access key and CORS settings
+3. **Form Not Submitting**: Check the Azure Function logs and SMTP environment variables
 
 ### Performance Issues
 
