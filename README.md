@@ -1,6 +1,6 @@
-# nbijsoft smart solution - Website
+# nBijSoft Digital Solutions - Website
 
-A high-performance, static agency website for **nbijsoft smart solution** built with Next.js 14 (App Router) and Tailwind CSS. Deployed on Azure Static Web Apps with zero-database architecture.
+A high-performance, static agency website for **nBijSoft Digital Solutions** built with Next.js 14 (App Router) and Tailwind CSS. Deployed on Azure Static Web Apps with zero-database architecture.
 
 ## Features
 
@@ -112,7 +112,7 @@ All site content is centralized in `src/config/siteConfig.ts`:
 
 ```typescript
 export const siteConfig = {
-  name: "nbijsoft smart solution",
+  name: "nBijSoft Digital Solutions",
   type: "Design and Development",
   contactPerson: "Balasaheb Bhuktare",
   contactNumber: "8600940234",

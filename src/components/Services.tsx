@@ -295,7 +295,7 @@ export function Services() {
               Why Choose Us
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-dark-900 dark:text-white mb-4">
-              Why Choose <span className="text-primary-600 dark:text-primary-400">nBijSoft Smart Solution</span>
+              Why Choose <span className="text-primary-600 dark:text-primary-400">nBijSoft Digital Solutions</span>
             </h2>
             <p className="text-lg text-dark-600 dark:text-dark-300 max-w-2xl mx-auto">
               We deliver more than just code — we build partnerships that drive your digital success.

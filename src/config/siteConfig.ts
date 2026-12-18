@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: "nBijSoft Smart Solution",
+  name: "nBijSoft Digital Solutions",
   type: "Software Design & Development",
   tagline: "Software Solutions for Growing Businesses",
   description: "nBijSoft builds OPD and IPD software for clinics and hospitals, plus custom business software and websites. Based in Pune, serving Maharashtra, India and international projects.",

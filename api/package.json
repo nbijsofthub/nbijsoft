@@ -1,7 +1,7 @@
 {
   "name": "nbijsoft-api",
   "version": "1.0.0",
-  "description": "Serverless email API for nBijSoft Smart Solution (Azure Static Web Apps managed Functions)",
+  "description": "Serverless email API for nBijSoft Digital Solutions (Azure Static Web Apps managed Functions)",
   "main": "send-enquiry/index.js",
   "scripts": {
     "start": "func start"

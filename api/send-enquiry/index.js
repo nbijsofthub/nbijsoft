@@ -112,7 +112,7 @@ module.exports = async function (context, req) {
   });
 
   const text = [
-    'Hello nBijSoft Smart Solution,',
+    'Hello nBijSoft Digital Solutions,',
     '',
     'You have a new enquiry from your website (nbijsoft.com):',
     '',
@@ -131,7 +131,7 @@ module.exports = async function (context, req) {
     const confirmationText = [
       `Hello ${name},`,
       '',
-      'Thank you for contacting nBijSoft Smart Solution.',
+      'Thank you for contacting nBijSoft Digital Solutions.',
       'We have received your enquiry and will get back to you within 24 hours.',
       '',
       `Service Interested: ${service}`,
@@ -140,7 +140,7 @@ module.exports = async function (context, req) {
       'Your Project Details:',
       message,
       '',
-      '— nBijSoft Smart Solution',
+      '— nBijSoft Digital Solutions',
       'https://nbijsoft.com',
     ].join('\n');
 
@@ -153,9 +153,9 @@ module.exports = async function (context, req) {
         text,
       }),
       transporter.sendMail({
-        from: `"nBijSoft Smart Solution" <${smtpUser}>`,
+        from: `"nBijSoft Digital Solutions" <${smtpUser}>`,
         to: email,
-        subject: 'We have received your enquiry — nBijSoft Smart Solution',
+        subject: 'We have received your enquiry — nBijSoft Digital Solutions',
         text: confirmationText,
       }),
     ]);
