@@ -11,6 +11,7 @@ export function Footer() {
     company: [
       { name: 'About Us', href: '/#profile' },
       { name: 'Our Services', href: '/#services' },
+      { name: 'Reviews & Feedback', href: '/reviews/' },
       { name: 'Contact', href: '/#contact' },
     ],
     legal: [
